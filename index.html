@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📋 Controle de Tarefas</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0b0f1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1f2d45;
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --green: #00e676;
+  --yellow: #ffd600;
+  --red: #ff1744;
+  --blue: #2979ff;
+  --text: #e2eaf5;
+  --muted: #607b9a;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ─── HEADER ─── */
+header {
+  background: linear-gradient(135deg, #0d1b2e 0%, #0f2540 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-icon {
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 0 20px rgba(0,212,255,.4);
+}
+
+.logo h1 {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: white;
+}
+
+.logo span {
+  font-size: 12px;
+  color: var(--muted);
+  display: block;
+  font-weight: 400;
+}
+
+#dataAtual {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* ─── CONTAINER ─── */
+.container { padding: 24px 28px; max-width: 1500px; margin: 0 auto; }
+
+/* ─── KPI CARDS ─── */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  cursor: default;
+  transition: transform .25s, box-shadow .25s, border-color .25s;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .3s;
+  border-radius: 16px;
+}
+
+.card:hover { transform: translateY(-4px); }
+
+.card.total::before    { box-shadow: inset 0 0 40px rgba(0,212,255,.15); }
+.card.concluida::before { box-shadow: inset 0 0 40px rgba(0,230,118,.15); }
+.card.andamento::before { box-shadow: inset 0 0 40px rgba(41,121,255,.15); }
+.card.pendente::before  { box-shadow: inset 0 0 40px rgba(255,214,0,.15); }
+.card.atrasada::before  { box-shadow: inset 0 0 40px rgba(255,23,68,.15); }
+
+.card:hover::before { opacity: 1; }
+.card:hover.total    { border-color: var(--accent); box-shadow: 0 0 24px rgba(0,212,255,.3); }
+.card:hover.concluida { border-color: var(--green); box-shadow: 0 0 24px rgba(0,230,118,.3); }
+.card:hover.andamento { border-color: var(--blue);  box-shadow: 0 0 24px rgba(41,121,255,.3); }
+.card:hover.pendente  { border-color: var(--yellow); box-shadow: 0 0 24px rgba(255,214,0,.3); }
+.card:hover.atrasada  { border-color: var(--red);   box-shadow: 0 0 24px rgba(255,23,68,.3); }
+
+.card-icon {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+
+.card h3 {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.card .valor {
+  font-family: var(--font-head);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.card.total    .valor { color: var(--accent); }
+.card.concluida .valor { color: var(--green); }
+.card.andamento .valor { color: var(--blue); }
+.card.pendente  .valor { color: var(--yellow); }
+.card.atrasada  .valor { color: var(--red); }
+
+.card-bar {
+  margin-top: 14px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.card-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width .8s cubic-bezier(.4,0,.2,1);
+}
+
+.card.total    .card-bar-fill { background: var(--accent); width: 100%; }
+.card.concluida .card-bar-fill { background: var(--green); }
+.card.andamento .card-bar-fill { background: var(--blue); }
+.card.pendente  .card-bar-fill { background: var(--yellow); }
+.card.atrasada  .card-bar-fill { background: var(--red); }
+
+/* ─── BARRA DE PROGRESSO GERAL ─── */
+.progress-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.prog-title {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.prog-bar {
+  height: 10px;
+  background: var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.prog-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  box-shadow: 0 0 10px rgba(0,212,255,.5);
+  transition: width 1s cubic-bezier(.4,0,.2,1);
+}
+
+.prog-label {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* ─── TOOLBAR ─── */
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  border-radius: 16px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.file-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface2);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  padding: 9px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  transition: border-color .2s, color .2s;
+}
+
+.file-label:hover { border-color: var(--accent); color: var(--accent); }
+
+#excelFile { display: none; }
+
+.toolbar input[type=text],
+.toolbar select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 14px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.toolbar input[type=text]:focus,
+.toolbar select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,212,255,.15);
+}
+
+.toolbar select option { background: #1a2235; }
+
+.btn {
+  background: linear-gradient(135deg, var(--accent), #0099cc);
+  color: #0b0f1a;
+  border: none;
+  padding: 9px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+  font-family: var(--font-body);
+  font-size: 13px;
+  transition: opacity .2s, box-shadow .2s;
+  box-shadow: 0 0 16px rgba(0,212,255,.4);
+}
+
+.btn:hover { opacity: .9; box-shadow: 0 0 24px rgba(0,212,255,.6); }
+
+/* ─── TABELA ─── */
+.table-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+
+.table-header {
+  padding: 16px 20px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 15px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+th {
+  background: var(--surface2);
+  color: var(--muted);
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 13px 16px;
+  border-bottom: 1px solid #131c2b;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+tbody tr {
+  transition: background .15s;
+  cursor: default;
+}
+
+tbody tr:hover { background: rgba(0,212,255,.04); }
+
+/* ─── BADGE ─── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.badge.concluida { background: rgba(0,230,118,.15); color: var(--green); border: 1px solid rgba(0,230,118,.3); }
+.badge.andamento { background: rgba(41,121,255,.15); color: #64a8ff; border: 1px solid rgba(41,121,255,.3); }
+.badge.pendente  { background: rgba(255,214,0,.12);  color: var(--yellow); border: 1px solid rgba(255,214,0,.3); }
+.badge.atrasada  { background: rgba(255,23,68,.12);  color: #ff6b6b; border: 1px solid rgba(255,23,68,.3); }
+
+/* ─── BARRA % NA TABELA ─── */
+.mini-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 100px;
+}
+
+.mini-bar-track {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.mini-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width .6s;
+}
+
+.mini-bar-text { font-size: 11px; color: var(--muted); min-width: 30px; }
+
+/* ─── CARDS KANBAN DE TAREFAS ─── */
+.kanban-section {
+  margin-bottom: 28px;
+}
+
+.kanban-title {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kanban-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.kanban-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.kanban-col-header {
+  padding: 12px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.kanban-col.col-concluida .kanban-col-header { background: rgba(0,230,118,.12); color: var(--green); border-bottom: 1px solid rgba(0,230,118,.2); }
+.kanban-col.col-andamento .kanban-col-header { background: rgba(41,121,255,.12); color: #64a8ff; border-bottom: 1px solid rgba(41,121,255,.2); }
+.kanban-col.col-pendente  .kanban-col-header { background: rgba(255,214,0,.1);   color: var(--yellow); border-bottom: 1px solid rgba(255,214,0,.2); }
+.kanban-col.col-atrasada  .kanban-col-header { background: rgba(255,23,68,.1);   color: #ff6b6b; border-bottom: 1px solid rgba(255,23,68,.2); }
+
+.kanban-col-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; }
+.kanban-col-body::-webkit-scrollbar { width: 4px; }
+.kanban-col-body::-webkit-scrollbar-track { background: transparent; }
+.kanban-col-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ─── CARD DE TAREFA ─── */
+.task-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+  position: relative;
+  cursor: default;
+}
+
+.task-card:hover {
+  transform: translateY(-3px) scale(1.01);
+}
+
+/* Efeito neon por status */
+.col-concluida .task-card:hover {
+  border-color: var(--green);
+  box-shadow: 0 0 18px rgba(0,230,118,.4), 0 0 6px rgba(0,230,118,.2);
+}
+
+.col-andamento .task-card:hover {
+  border-color: #64a8ff;
+  box-shadow: 0 0 18px rgba(41,121,255,.4), 0 0 6px rgba(41,121,255,.2);
+}
+
+.col-pendente .task-card:hover {
+  border-color: var(--yellow);
+  box-shadow: 0 0 18px rgba(255,214,0,.4), 0 0 6px rgba(255,214,0,.2);
+}
+
+.col-atrasada .task-card:hover {
+  border-color: var(--red);
+  box-shadow: 0 0 18px rgba(255,23,68,.4), 0 0 6px rgba(255,23,68,.2);
+}
+
+.task-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.task-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.task-card-meta span {
+  background: var(--bg);
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+/* ─── TOOLTIP ─── */
+.tooltip-wrap { position: relative; }
+
+.tooltip-box {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0d1b2e;
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 20px rgba(0,212,255,.4);
+  border-radius: 10px;
+  padding: 12px 14px;
+  width: 220px;
+  font-size: 12px;
+  z-index: 999;
+  pointer-events: none;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.tooltip-wrap:hover .tooltip-box { display: block; }
+
+.tooltip-box::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--accent);
+}
+
+.tooltip-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+.tooltip-val   { font-weight: 700; color: white; margin-bottom: 6px; }
+
+/* ─── CALENDÁRIO ─── */
+.calendar-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 28px;
+}
+
+.cal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.cal-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.cal-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: border-color .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cal-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.cal-month {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.day-name {
+  text-align: center;
+  padding: 8px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cal-day {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 90px;
+  padding: 8px;
+  transition: border-color .2s;
+  position: relative;
+}
+
+.cal-day.today {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(0,212,255,.25);
+}
+
+.cal-day.empty {
+  background: transparent;
+  border-color: transparent;
+}
+
+.cal-day-num {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+
+.cal-day.today .cal-day-num { color: var(--accent); }
+
+.cal-event {
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+  position: relative;
+}
+
+.cal-event.ev-concluida { background: rgba(0,230,118,.2); color: var(--green); border-left: 3px solid var(--green); }
+.cal-event.ev-andamento { background: rgba(41,121,255,.2); color: #64a8ff; border-left: 3px solid #64a8ff; }
+.cal-event.ev-pendente  { background: rgba(255,214,0,.15); color: var(--yellow); border-left: 3px solid var(--yellow); }
+.cal-event.ev-atrasada  { background: rgba(255,23,68,.15); color: #ff6b6b; border-left: 3px solid var(--red); }
+
+/* Legenda do calendário */
+.cal-legend {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.leg-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.leg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* ─── EMPTY STATE ─── */
+.empty-state {
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+.empty-state p { font-size: 14px; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+@media(max-width:768px) {
+  .container { padding: 14px; }
+  .progress-section { grid-template-columns: 1fr; }
+  header { flex-direction: column; gap: 10px; align-items: flex-start; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📋</div>
+    <div>
+      <h1>Controle de Tarefas</h1>
+      <span>Agenda & Acompanhamento</span>
+    </div>
+  </div>
+  <div id="dataAtual"></div>
+</header>
+
+<div class="container">
+
+  <!-- KPIs -->
+  <div class="kpis">
+    <div class="card total tooltip-wrap">
+      <div class="card-icon">📊</div>
+      <h3>Total</h3>
+      <div class="valor" id="kpiTotal">0</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barTotal"></div></div>
+      <div class="tooltip-box" id="ttTotal">
+        <div class="tooltip-label">Total de tarefas</div>
+        <div class="tooltip-val" id="ttTotalVal">0 tarefas cadastradas</div>
+      </div>
+    </div>
+    <div class="card concluida tooltip-wrap">
+      <div class="card-icon">✅</div>
+      <h3>Concluídas</h3>
+      <div class="valor" id="kpiConcluidas">0</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barConcluidas" style="width:0%"></div></div>
+      <div class="tooltip-box" id="ttConc">
+        <div class="tooltip-label">% do total</div>
+        <div class="tooltip-val" id="ttConcVal">0%</div>
+        <div class="tooltip-label">Tarefas entregues com sucesso</div>
+      </div>
+    </div>
+    <div class="card andamento tooltip-wrap">
+      <div class="card-icon">🔄</div>
+      <h3>Em Andamento</h3>
+      <div class="valor" id="kpiAndamento">0</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barAndamento" style="width:0%"></div></div>
+      <div class="tooltip-box" id="ttAnd">
+        <div class="tooltip-label">% do total</div>
+        <div class="tooltip-val" id="ttAndVal">0%</div>
+        <div class="tooltip-label">Tarefas em execução</div>
+      </div>
+    </div>
+    <div class="card pendente tooltip-wrap">
+      <div class="card-icon">⏳</div>
+      <h3>Pendentes</h3>
+      <div class="valor" id="kpiPendentes">0</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barPendentes" style="width:0%"></div></div>
+      <div class="tooltip-box" id="ttPend">
+        <div class="tooltip-label">% do total</div>
+        <div class="tooltip-val" id="ttPendVal">0%</div>
+        <div class="tooltip-label">Tarefas aguardando início</div>
+      </div>
+    </div>
+    <div class="card atrasada tooltip-wrap">
+      <div class="card-icon">🚨</div>
+      <h3>Atrasadas</h3>
+      <div class="valor" id="kpiAtrasadas">0</div>
+      <div class="card-bar"><div class="card-bar-fill" id="barAtrasadas" style="width:0%"></div></div>
+      <div class="tooltip-box" id="ttAtr">
+        <div class="tooltip-label">% do total</div>
+        <div class="tooltip-val" id="ttAtrVal">0%</div>
+        <div class="tooltip-label">Tarefas com prazo vencido</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROGRESSO GERAL -->
+  <div class="progress-section">
+    <div>
+      <div class="prog-title">📈 Progresso Geral (% médio concluído)</div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <div class="prog-label" id="progLabel">0%</div>
+    </div>
+    <div>
+      <div class="prog-title">✅ Taxa de Conclusão</div>
+      <div class="prog-bar"><div class="prog-fill" id="taxaFill" style="width:0%; background: linear-gradient(90deg, var(--green), #00a854);"></div></div>
+      <div class="prog-label" id="taxaLabel" style="color:var(--green)">0%</div>
+    </div>
+  </div>
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <label class="file-label" for="excelFile">
+      📂 <span id="fileName">Selecionar planilha (.xlsx)</span>
+    </label>
+    <input type="file" id="excelFile" accept=".xlsx,.xls,.csv">
+    <button class="btn" onclick="importarPlanilha()">⬆️ Importar</button>
+    <input type="text" id="busca" placeholder="🔍 Buscar tarefa...">
+    <select id="statusFiltro">
+      <option value="">Todos os Status</option>
+      <option value="concluida">Concluídas</option>
+      <option value="andamento">Em Andamento</option>
+      <option value="pendente">Pendentes</option>
+      <option value="atrasada">Atrasadas</option>
+    </select>
+    <select id="mesFiltro">
+      <option value="">Todos os Meses</option>
+    </select>
+    <select id="areaFiltro">
+      <option value="">Todas as Áreas</option>
+    </select>
+  </div>
+
+  <!-- TABELA -->
+  <div class="table-box">
+    <div class="table-header">📋 Lista de Tarefas <span id="countLabel" style="font-size:12px;color:var(--muted);font-weight:400;margin-left:8px"></span></div>
+    <div style="overflow:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Título</th>
+            <th>Área</th>
+            <th>Status</th>
+            <th>Responsável</th>
+            <th>Prazo</th>
+            <th>% Realizado</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="7"><div class="empty-state"><div class="icon">📂</div><p>Importe uma planilha para visualizar as tarefas</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- KANBAN POR STATUS -->
+  <div class="kanban-section">
+    <div class="kanban-title">🗂️ Tarefas por Status <span style="font-size:12px;color:var(--muted);font-weight:400">(passe o cursor para detalhes)</span></div>
+    <div class="kanban-cols">
+      <div class="kanban-col col-concluida">
+        <div class="kanban-col-header">✅ Concluídas <span id="kCount">0</span></div>
+        <div class="kanban-col-body" id="kConcluida"></div>
+      </div>
+      <div class="kanban-col col-andamento">
+        <div class="kanban-col-header">🔄 Em Andamento <span id="kAnd">0</span></div>
+        <div class="kanban-col-body" id="kAndamento"></div>
+      </div>
+      <div class="kanban-col col-pendente">
+        <div class="kanban-col-header">⏳ Pendentes <span id="kPend">0</span></div>
+        <div class="kanban-col-body" id="kPendente"></div>
+      </div>
+      <div class="kanban-col col-atrasada">
+        <div class="kanban-col-header">🚨 Atrasadas <span id="kAtr">0</span></div>
+        <div class="kanban-col-body" id="kAtrasada"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDÁRIO -->
+  <div class="calendar-box">
+    <div class="cal-header">
+      <div class="cal-month" id="calMonth"></div>
+      <div class="cal-nav">
+        <button class="cal-btn" onclick="mudaMes(-1)">‹</button>
+        <button class="cal-btn" onclick="mudaMes(1)">›</button>
+      </div>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+    <div class="cal-legend">
+      <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div> Concluída</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#64a8ff"></div> Em Andamento</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div> Pendente</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div> Atrasada</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   ESTADO
+═══════════════════════════════════════════════ */
+let tarefas = [];
+let calAno, calMes;
+
+const hoje = new Date();
+calAno  = hoje.getFullYear();
+calMes  = hoje.getMonth(); // 0-indexed
+
+/* ═══════════════════════════════════════════════
+   DATA NO HEADER
+═══════════════════════════════════════════════ */
+document.getElementById("dataAtual").textContent =
+  hoje.toLocaleDateString("pt-BR", { weekday:"long", day:"2-digit", month:"long", year:"numeric" });
+
+/* ═══════════════════════════════════════════════
+   NORMALIZAR
+═══════════════════════════════════════════════ */
+function norm(txt) {
+  if (!txt) return "";
+  return txt.toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+}
+
+/* ═══════════════════════════════════════════════
+   CLASSIFICAR STATUS → chave interna
+═══════════════════════════════════════════════ */
+function classStatus(raw) {
+  const s = norm(raw);
+  if (s.includes("conclu") || s.includes("done") || s === "100%" ) return "concluida";
+  if (s.includes("andamento") || s.includes("progress") || s.includes("execu")) return "andamento";
+  if (s.includes("atras") || s.includes("venc") || s.includes("late") || s.includes("delayed")) return "atrasada";
+  if (s.includes("pend") || s.includes("aguard") || s.includes("fila") || s.includes("todo") || s.includes("nao iniciada") || s.includes("nao iniciado")) return "pendente";
+  // Fallback: se percentual = 100 → concluída
+  return "pendente";
+}
+
+/* ═══════════════════════════════════════════════
+   PEGAR CAMPO DA LINHA
+═══════════════════════════════════════════════ */
+function campo(obj, nomes) {
+  const keys = Object.keys(obj);
+  for (let n of nomes) {
+    const k = keys.find(k => norm(k) === norm(n));
+    if (k !== undefined) return obj[k];
+  }
+  return "";
+}
+
+/* ═══════════════════════════════════════════════
+   FORMATAR DATA (número serial Excel → dd/mm/aaaa)
+═══════════════════════════════════════════════ */
+function formatarData(val) {
+  if (!val) return "";
+  // Se já for string com "/"
+  if (typeof val === "string" && val.includes("/")) return val;
+  // Se número serial Excel
+  if (typeof val === "number") {
+    const d = XLSX.SSF.parse_date_code(val);
+    if (d) return `${String(d.d).padStart(2,"0")}/${String(d.m).padStart(2,"0")}/${d.y}`;
+  }
+  return val.toString();
+}
+
+/* ═══════════════════════════════════════════════
+   PARSE DATA → objeto Date
+═══════════════════════════════════════════════ */
+function parseData(val) {
+  if (!val) return null;
+  // número serial
+  if (typeof val === "number") {
+    const d = XLSX.SSF.parse_date_code(val);
+    if (d) return new Date(d.y, d.m - 1, d.d);
+  }
+  const s = val.toString().trim();
+  // dd/mm/aaaa
+  const m1 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m1) return new Date(parseInt(m1[3]), parseInt(m1[2])-1, parseInt(m1[1]));
+  // aaaa-mm-dd
+  const m2 = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m2) return new Date(parseInt(m2[1]), parseInt(m2[2])-1, parseInt(m2[3]));
+  return null;
+}
+
+/* ═══════════════════════════════════════════════
+   NORMALIZAR PERCENTUAL
+═══════════════════════════════════════════════ */
+function normPerc(val) {
+  if (val === undefined || val === null || val === "") return 0;
+  let n = parseFloat(val.toString().replace("%","").replace(",","."));
+  if (isNaN(n)) return 0;
+  if (n <= 1 && val.toString().indexOf("%") === -1) n = Math.round(n * 100); // 0.75 → 75
+  return Math.min(100, Math.max(0, n));
+}
+
+/* ═══════════════════════════════════════════════
+   SELECIONAR ARQUIVO
+═══════════════════════════════════════════════ */
+document.getElementById("excelFile").addEventListener("change", function() {
+  const name = this.files[0] ? this.files[0].name : "Selecionar planilha (.xlsx)";
+  document.getElementById("fileName").textContent = name;
+});
+
+/* ═══════════════════════════════════════════════
+   IMPORTAR PLANILHA
+═══════════════════════════════════════════════ */
+function importarPlanilha() {
+  const file = document.getElementById("excelFile").files[0];
+  if (!file) { alert("Selecione uma planilha."); return; }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const wb = XLSX.read(new Uint8Array(e.target.result), { type:"array", cellDates: false });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const json  = XLSX.utils.sheet_to_json(sheet, { raw: true });
+
+    tarefas = json.map((l, i) => {
+      const percRaw = campo(l, ["% Concluído","% Concluido","Percentual","Progresso","% realizado"]);
+      const percNum = normPerc(percRaw);
+      const prazoRaw = campo(l, ["Data Prazo","Prazo","Vencimento","Data de Entrega"]);
+      const statusRaw = campo(l, ["Status","Situação","Situacao","Estado"]);
+
+      // Se percentual = 100 e status não diz nada, trata como concluída
+      let statusFinal = statusRaw || "";
+      if (!statusFinal && percNum === 100) statusFinal = "Concluída";
+
+      const statusKey = classStatus(statusFinal || (percNum === 100 ? "concluida" : "pendente"));
+
+      return {
+        id:          campo(l, ["ID","Id","Nº","Numero","#"]) || (i + 1),
+        titulo:      campo(l, ["Título da Tarefa","Titulo da Tarefa","Tarefa","Título","Titulo","Task","Nome"]),
+        area:        campo(l, ["Área / Projeto","Area / Projeto","Área","Area","Projeto","Setor"]),
+        statusRaw:   statusFinal,
+        statusKey,
+        responsavel: campo(l, ["Responsável","Responsavel","Pessoa","Owner"]),
+        prazoRaw,
+        prazoDate:   parseData(prazoRaw),
+        prazoFmt:    formatarData(prazoRaw),
+        percentual:  percNum,
+      };
+    });
+
+    atualizarKPIs();
+    renderTabela();
+    renderKanban();
+    preencherFiltros();
+    renderCalendario();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ═══════════════════════════════════════════════
+   KPIs
+═══════════════════════════════════════════════ */
+function atualizarKPIs(filtrado) {
+  const base = filtrado || tarefas;
+  const total = base.length;
+  const conc  = base.filter(t => t.statusKey === "concluida").length;
+  const and   = base.filter(t => t.statusKey === "andamento").length;
+  const pend  = base.filter(t => t.statusKey === "pendente").length;
+  const atr   = base.filter(t => t.statusKey === "atrasada").length;
+
+  const pct = n => total ? Math.round(n / total * 100) : 0;
+
+  document.getElementById("kpiTotal").textContent      = total;
+  document.getElementById("kpiConcluidas").textContent = conc;
+  document.getElementById("kpiAndamento").textContent  = and;
+  document.getElementById("kpiPendentes").textContent  = pend;
+  document.getElementById("kpiAtrasadas").textContent  = atr;
+
+  document.getElementById("barConcluidas").style.width = pct(conc) + "%";
+  document.getElementById("barAndamento").style.width  = pct(and) + "%";
+  document.getElementById("barPendentes").style.width  = pct(pend) + "%";
+  document.getElementById("barAtrasadas").style.width  = pct(atr) + "%";
+
+  // Tooltips
+  document.getElementById("ttTotalVal").textContent = total + " tarefas cadastradas";
+  document.getElementById("ttConcVal").textContent  = pct(conc) + "% do total";
+  document.getElementById("ttAndVal").textContent   = pct(and) + "% do total";
+  document.getElementById("ttPendVal").textContent  = pct(pend) + "% do total";
+  document.getElementById("ttAtrVal").textContent   = pct(atr) + "% do total";
+
+  // Progresso médio
+  const mediaPerc = total ? Math.round(base.reduce((s, t) => s + t.percentual, 0) / total) : 0;
+  document.getElementById("progFill").style.width   = mediaPerc + "%";
+  document.getElementById("progLabel").textContent  = mediaPerc + "%";
+
+  // Taxa de conclusão
+  const taxa = pct(conc);
+  document.getElementById("taxaFill").style.width  = taxa + "%";
+  document.getElementById("taxaLabel").textContent = taxa + "%";
+}
+
+/* ═══════════════════════════════════════════════
+   BADGE HTML
+═══════════════════════════════════════════════ */
+function badge(t) {
+  const icons = { concluida:"✅", andamento:"🔄", pendente:"⏳", atrasada:"🚨" };
+  const labels = { concluida:"Concluída", andamento:"Em Andamento", pendente:"Pendente", atrasada:"Atrasada" };
+  const k = t.statusKey;
+  const lbl = t.statusRaw || labels[k] || k;
+  return `<span class="badge ${k}">${icons[k] || ""} ${lbl}</span>`;
+}
+
+/* ═══════════════════════════════════════════════
+   COR BARRA %
+═══════════════════════════════════════════════ */
+function corPerc(p) {
+  if (p >= 100) return "var(--green)";
+  if (p >= 60)  return "var(--blue)";
+  if (p >= 30)  return "var(--yellow)";
+  return "var(--red)";
+}
+
+/* ═══════════════════════════════════════════════
+   FILTRAR
+═══════════════════════════════════════════════ */
+function filtradas() {
+  const busca   = norm(document.getElementById("busca").value);
+  const status  = document.getElementById("statusFiltro").value;
+  const mesVal  = document.getElementById("mesFiltro").value;
+  const areaVal = norm(document.getElementById("areaFiltro").value);
+
+  return tarefas.filter(t => {
+    if (busca   && !norm(t.titulo).includes(busca) && !norm(t.responsavel).includes(busca) && !norm(t.area).includes(busca)) return false;
+    if (status  && t.statusKey !== status) return false;
+    if (mesVal  && t.prazoDate && (t.prazoDate.getMonth() + 1) !== parseInt(mesVal)) return false;
+    if (areaVal && norm(t.area) !== areaVal) return false;
+    return true;
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   TABELA
+═══════════════════════════════════════════════ */
+function renderTabela() {
+  const lista = filtradas();
+  const tbody = document.getElementById("tbody");
+  document.getElementById("countLabel").textContent = `${lista.length} tarefa${lista.length !== 1 ? "s" : ""}`;
+
+  if (!lista.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="icon">🔍</div><p>Nenhuma tarefa encontrada com os filtros aplicados</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = lista.map(t => `
+    <tr>
+      <td style="color:var(--muted);font-size:12px">${t.id}</td>
+      <td style="font-weight:600;max-width:240px">${t.titulo}</td>
+      <td><span style="background:var(--surface2);padding:3px 10px;border-radius:6px;font-size:12px;border:1px solid var(--border)">${t.area}</span></td>
+      <td>${badge(t)}</td>
+      <td style="font-size:13px">${t.responsavel}</td>
+      <td style="font-size:12px;color:${t.prazoDate && t.prazoDate < hoje && t.statusKey !== 'concluida' ? 'var(--red)' : 'var(--muted)'}">${t.prazoFmt}</td>
+      <td>
+        <div class="mini-bar">
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${t.percentual}%;background:${corPerc(t.percentual)}"></div></div>
+          <span class="mini-bar-text">${t.percentual}%</span>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+
+  atualizarKPIs(lista);
+}
+
+/* ═══════════════════════════════════════════════
+   KANBAN
+═══════════════════════════════════════════════ */
+function renderKanban() {
+  const cols = { concluida: "kConcluida", andamento: "kAndamento", pendente: "kPendente", atrasada: "kAtrasada" };
+  const counts = { concluida: 0, andamento: 0, pendente: 0, atrasada: 0 };
+
+  Object.values(cols).forEach(id => document.getElementById(id).innerHTML = "");
+
+  tarefas.forEach(t => {
+    const k = t.statusKey;
+    counts[k]++;
+
+    const card = document.createElement("div");
+    card.className = "task-card tooltip-wrap";
+    card.innerHTML = `
+      <div class="task-card-title">${t.titulo}</div>
+      <div class="task-card-meta">
+        ${t.area ? `<span>📁 ${t.area}</span>` : ""}
+        ${t.responsavel ? `<span>👤 ${t.responsavel}</span>` : ""}
+        ${t.prazoFmt ? `<span>📅 ${t.prazoFmt}</span>` : ""}
+      </div>
+      <div class="mini-bar">
+        <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${t.percentual}%;background:${corPerc(t.percentual)}"></div></div>
+        <span class="mini-bar-text">${t.percentual}%</span>
+      </div>
+      <div class="tooltip-box">
+        <div class="tooltip-label">ID</div>
+        <div class="tooltip-val">${t.id}</div>
+        <div class="tooltip-label">Área / Projeto</div>
+        <div class="tooltip-val">${t.area || "—"}</div>
+        <div class="tooltip-label">Responsável</div>
+        <div class="tooltip-val">${t.responsavel || "—"}</div>
+        <div class="tooltip-label">Prazo</div>
+        <div class="tooltip-val">${t.prazoFmt || "—"}</div>
+        <div class="tooltip-label">% Realizado</div>
+        <div class="tooltip-val">${t.percentual}%</div>
+      </div>
+    `;
+    document.getElementById(cols[k]).appendChild(card);
+  });
+
+  document.getElementById("kCount").textContent = counts.concluida;
+  document.getElementById("kAnd").textContent   = counts.andamento;
+  document.getElementById("kPend").textContent  = counts.pendente;
+  document.getElementById("kAtr").textContent   = counts.atrasada;
+}
+
+/* ═══════════════════════════════════════════════
+   PREENCHER FILTROS
+═══════════════════════════════════════════════ */
+function preencherFiltros() {
+  // Meses
+  const meses = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  const mesesPresentes = [...new Set(tarefas.filter(t => t.prazoDate).map(t => t.prazoDate.getMonth() + 1))].sort((a,b) => a-b);
+  const selMes = document.getElementById("mesFiltro");
+  selMes.innerHTML = `<option value="">Todos os Meses</option>`;
+  mesesPresentes.forEach(m => selMes.innerHTML += `<option value="${m}">${meses[m-1]}</option>`);
+
+  // Áreas
+  const areas = [...new Set(tarefas.map(t => t.area).filter(Boolean))].sort();
+  const selArea = document.getElementById("areaFiltro");
+  selArea.innerHTML = `<option value="">Todas as Áreas</option>`;
+  areas.forEach(a => selArea.innerHTML += `<option value="${norm(a)}">${a}</option>`);
+}
+
+/* ═══════════════════════════════════════════════
+   CALENDÁRIO
+═══════════════════════════════════════════════ */
+const nomeMeses = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const diasNomes = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+
+function mudaMes(dir) {
+  calMes += dir;
+  if (calMes > 11) { calMes = 0;  calAno++; }
+  if (calMes < 0)  { calMes = 11; calAno--; }
+  renderCalendario();
+}
+
+function renderCalendario() {
+  document.getElementById("calMonth").textContent = `${nomeMeses[calMes]} ${calAno}`;
+  const grid = document.getElementById("calendarGrid");
+  grid.innerHTML = "";
+
+  // Cabeçalho
+  diasNomes.forEach(d => {
+    const el = document.createElement("div");
+    el.className = "day-name";
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const primeiroDia = new Date(calAno, calMes, 1).getDay(); // 0=dom
+  const totalDias   = new Date(calAno, calMes + 1, 0).getDate();
+
+  // Células vazias
+  for (let i = 0; i < primeiroDia; i++) {
+    const el = document.createElement("div");
+    el.className = "cal-day empty";
+    grid.appendChild(el);
+  }
+
+  // Dias
+  for (let d = 1; d <= totalDias; d++) {
+    const cell = document.createElement("div");
+    const isToday = d === hoje.getDate() && calMes === hoje.getMonth() && calAno === hoje.getFullYear();
+    cell.className = "cal-day" + (isToday ? " today" : "");
+
+    const num = document.createElement("div");
+    num.className = "cal-day-num";
+    num.textContent = d;
+    cell.appendChild(num);
+
+    // Tarefas desse dia
+    const eventos = tarefas.filter(t => {
+      if (!t.prazoDate) return false;
+      return t.prazoDate.getDate() === d && t.prazoDate.getMonth() === calMes && t.prazoDate.getFullYear() === calAno;
+    });
+
+    eventos.slice(0, 3).forEach(ev => {
+      const ev_el = document.createElement("div");
+      ev_el.className = `cal-event ev-${ev.statusKey}`;
+      ev_el.textContent = ev.titulo;
+      ev_el.title = `${ev.titulo} — ${ev.statusRaw || ev.statusKey} — ${ev.percentual}%`;
+      cell.appendChild(ev_el);
+    });
+
+    if (eventos.length > 3) {
+      const mais = document.createElement("div");
+      mais.style.cssText = "font-size:10px;color:var(--muted);text-align:center";
+      mais.textContent = `+${eventos.length - 3} mais`;
+      cell.appendChild(mais);
+    }
+
+    grid.appendChild(cell);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   EVENTOS DE FILTRO
+═══════════════════════════════════════════════ */
+["busca","statusFiltro","mesFiltro","areaFiltro"].forEach(id => {
+  document.getElementById(id).addEventListener("input",  renderTabela);
+  document.getElementById(id).addEventListener("change", renderTabela);
+});
+
+/* ─── Render inicial ─── */
+renderCalendario();
+</script>
+</body>
+</html>
